@@ -1,0 +1,1 @@
+# AgDrop harici Python paketi gerektirmez (yalnizca standart kutuphane).

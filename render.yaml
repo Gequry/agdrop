@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: agdrop
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: AGDROP_PUBLIC
+        value: "1"
+      - key: AGDROP_MAX_FILE_MB
+        value: "250"
