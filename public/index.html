@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AğDrop">
+  <title>AğDrop — Yerel Ağ Dosya ve Mesaj Paylaşımı</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css?v=2">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Ust Cubuk -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="24" height="24">
+            <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2" opacity="0.35"/>
+            <circle cx="16" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2" opacity="0.65"/>
+            <circle cx="16" cy="16" r="3.5" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-title">AğDrop</span>
+        <span id="status-pill" class="status-pill status-connecting" title="Sunucu bağlantı durumu">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="status-text">Bağlanıyor...</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="btn-room" class="icon-btn" title="Özel oda ile farklı ağdaki cihazları eşleştir" aria-label="Oda Kodu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span id="room-btn-label" class="btn-label">Oda</span>
+        </button>
+
+        <button type="button" id="btn-inbox" class="icon-btn" title="Gelen mesajlar ve dosyalar" aria-label="Gelen Kutusu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+            <path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+          </svg>
+          <span class="btn-label">Gelenler</span>
+          <span id="inbox-badge" class="badge hidden">0</span>
+        </button>
+
+        <button type="button" id="btn-qr" class="icon-btn" title="Ağ adresi ve QR kod" aria-label="QR Kod">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"/>
+            <rect x="14" y="3" width="7" height="7"/>
+            <rect x="3" y="14" width="7" height="7"/>
+            <path d="M14 14h3v3h-3zM20 14v3h-1M14 20h3M20 20h1"/>
+          </svg>
+          <span class="btn-label">Bağlan</span>
+        </button>
+
+        <button type="button" id="btn-theme" class="icon-btn" title="Açık / Koyu tema" aria-label="Tema Değiştir">
+          <svg id="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Ana Radar Alani -->
+    <main class="stage">
+      <!-- Hafif, dusuk CPU radar halkalari (sayfanin aktif oldugunu gosterir) -->
+      <div class="radar-bg" aria-hidden="true">
+        <div class="radar-ring ring-1"></div>
+        <div class="radar-ring ring-2"></div>
+        <div class="radar-ring ring-3"></div>
+      </div>
+
+      <!-- Cihazlar listesi -->
+      <section class="peers-area" aria-label="Ağdaki Cihazlar">
+        <div id="broadcast-bar" class="broadcast-bar hidden">
+          <button type="button" id="btn-broadcast" class="broadcast-chip">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="2"/>
+              <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/>
+            </svg>
+            <span>Tüm Cihazlara Gönder (<span id="peer-count">0</span>)</span>
+          </button>
+        </div>
+
+        <div id="peers-grid" class="peers-grid"></div>
+
+        <!-- Baska cihaz yokken gorunen sade yonlendirme -->
+        <div id="empty-state" class="empty-state">
+          <div class="empty-beacon" aria-hidden="true">
+            <span class="beacon-core"></span>
+          </div>
+          <h1 class="empty-title">Aynı ağdaki cihazlar aranıyor</h1>
+          <p class="empty-desc">
+            Dosya veya mesaj göndermek için aynı Wi-Fi ağındaki telefon, tablet ya da bilgisayarda bu adresi açın:
+          </p>
+          <div class="lan-url-box">
+            <code id="empty-lan-url" class="lan-url-text">...</code>
+            <button type="button" id="btn-copy-url" class="btn btn-sm btn-secondary">Kopyala</button>
+            <button type="button" id="btn-empty-qr" class="btn btn-sm btn-primary">QR Kod</button>
+          </div>
+          <p class="empty-hint">
+            İpucu: Bir cihaza dokunarak dosya/mesaj seçebilir veya bilgisayarda dosyayı doğrudan cihazın üstüne sürükleyebilirsiniz.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Alt Kimlik Cubugu -->
+    <footer class="footer-bar">
+      <div class="me-card">
+        <span id="me-icon" class="me-icon" aria-hidden="true"></span>
+        <div class="me-meta">
+          <div class="me-name-row">
+            <span class="me-prefix">Bu cihaz:</span>
+            <strong id="me-name" class="me-name">Bağlanıyor...</strong>
+            <button type="button" id="btn-rename" class="link-btn" title="Cihaz adını değiştir">Değiştir</button>
+          </div>
+          <div class="me-sub">
+            <span id="me-device-label">Yerel Ağ</span>
+            <span class="sep">&bull;</span>
+            <span id="footer-url">...</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Aktif Yukleme Cubugu -->
+  <div id="transfer-bar" class="transfer-bar hidden" role="status" aria-live="polite">
+    <div class="transfer-info">
+      <div class="transfer-title-row">
+        <strong id="transfer-label">Gönderiliyor...</strong>
+        <span id="transfer-stats" class="transfer-stats">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="transfer-fill" class="progress-fill" style="width:0%"></div>
+      </div>
+    </div>
+    <button type="button" id="btn-cancel-upload" class="btn btn-sm btn-danger">İptal</button>
+  </div>
+
+  <!-- Bildirim Toast Alani -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Modal: Cihaza Dosya veya Mesaj Gonder -->
+  <div id="modal-send" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="send-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="send-modal-title" class="modal-title">Gönder</h2>
+          <p id="send-modal-sub" class="modal-sub"></p>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-send" aria-label="Kapat">&times;</button>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button type="button" id="tab-file" class="tab-btn active" role="tab" aria-selected="true">Dosya Gönder</button>
+        <button type="button" id="tab-msg" class="tab-btn" role="tab" aria-selected="false">Mesaj Gönder</button>
+      </div>
+
+      <div id="panel-file" class="tab-panel">
+        <label for="file-input" id="dropzone" class="dropzone">
+          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span class="dropzone-title">Dosya seçmek için dokunun</span>
+          <span class="dropzone-sub">veya dosyaları buraya sürükleyip bırakın (birden fazla dosya desteklenir)</span>
+          <input type="file" id="file-input" class="visually-hidden" multiple>
+        </label>
+      </div>
+
+      <div id="panel-msg" class="tab-panel hidden">
+        <form id="msg-form">
+          <textarea id="msg-input" class="msg-textarea" rows="4" placeholder="Metin, bağlantı veya not yazın..." maxlength="65536"></textarea>
+          <div class="modal-actions">
+            <span class="hint-small">Enter: Gönder &bull; Shift+Enter: Yeni satır</span>
+            <button type="submit" id="btn-send-msg" class="btn btn-primary">Mesajı Gönder</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Gelen Dosya Teklifi -->
+  <div id="modal-incoming-file" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inc-file-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="inc-file-title" class="modal-title">Dosya Geldi</h2>
+          <p id="inc-file-sender" class="modal-sub"></p>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-incoming-file" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="incoming-file-box">
+        <div class="file-badge-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/>
+            <polyline points="13 2 13 9 20 9"/>
+          </svg>
+        </div>
+        <div class="incoming-file-meta">
+          <div id="inc-file-name" class="incoming-file-name"></div>
+          <div id="inc-file-size" class="incoming-file-size"></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-decline-file" class="btn btn-secondary">Reddet</button>
+        <a id="btn-download-file" class="btn btn-primary" href="#" download>İndir / Kaydet</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Gelen Mesaj -->
+  <div id="modal-incoming-msg" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inc-msg-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="inc-msg-title" class="modal-title">Yeni Mesaj</h2>
+          <p id="inc-msg-sender" class="modal-sub"></p>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-incoming-msg" aria-label="Kapat">&times;</button>
+      </div>
+      <div id="inc-msg-body" class="incoming-msg-body"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-copy-msg" class="btn btn-secondary">Kopyala</button>
+        <button type="button" id="btn-reply-msg" class="btn btn-primary">Yanıtla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: QR Kod ve Ag Adresi -->
+  <div id="modal-qr" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="qr-modal-title" class="modal-title">Diğer Cihazları Bağla</h2>
+          <p class="modal-sub">Aynı Wi-Fi ağındaki cihazdan okutun veya adresi yazın</p>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-qr" aria-label="Kapat">&times;</button>
+      </div>
+      <div class="qr-box">
+        <img id="qr-img" class="qr-img" src="" alt="Yerel ağ bağlantısı QR kodu" width="210" height="210">
+      </div>
+      <div class="lan-url-box qr-url-box">
+        <code id="qr-url-text" class="lan-url-text">...</code>
+        <button type="button" id="btn-qr-copy" class="btn btn-sm btn-primary">Kopyala</button>
+      </div>
+      <div id="qr-alt-urls" class="qr-alt-urls hidden"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Gelen Kutusu (Oturum Gecmisi) -->
+  <div id="modal-inbox" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inbox-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="inbox-modal-title" class="modal-title">Gelen Kutusu</h2>
+          <p class="modal-sub">Bu oturumda alınan mesaj ve dosyalar</p>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-inbox" aria-label="Kapat">&times;</button>
+      </div>
+      <div id="inbox-list" class="inbox-list"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-clear-inbox" class="btn btn-secondary">Temizle</button>
+        <button type="button" class="btn btn-primary" data-close="modal-inbox">Tamam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Ozel Oda / Farkli Ag Eslestirme -->
+  <div id="modal-room" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="room-modal-title" class="modal-title">Özel Oda Kodu</h2>
+          <p class="modal-sub">Farklı ağdaki (mobil veri / farklı Wi-Fi) cihazlarda aynı kodu girin</p>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-room" aria-label="Kapat">&times;</button>
+      </div>
+      <form id="room-form">
+        <input type="text" id="room-input" class="text-input" maxlength="24" placeholder="Örn: evim veya 482915" autocomplete="off">
+        <div class="modal-actions">
+          <button type="button" id="btn-room-random" class="btn btn-secondary btn-sm">Rastgele</button>
+          <button type="button" id="btn-room-leave" class="btn btn-secondary btn-sm">Aynı Ağ</button>
+          <button type="submit" class="btn btn-primary btn-sm">Odaya Gir</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Cihaz Adi Degistir -->
+  <div id="modal-rename" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rename-modal-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="rename-modal-title" class="modal-title">Cihaz Adını Değiştir</h2>
+          <p class="modal-sub">Ağdaki diğer cihazlar sizi bu isimle görür</p>
+        </div>
+        <button type="button" class="close-btn" data-close="modal-rename" aria-label="Kapat">&times;</button>
+      </div>
+      <form id="rename-form">
+        <input type="text" id="rename-input" class="text-input" maxlength="32" placeholder="Örn: Ahmet Telefon" autocomplete="off">
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" data-close="modal-rename">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js?v=4"></script>
+</body>
+</html>
